@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Zustellertour">
+<title>Zustellertour Kirchheim 503420</title>
+<style>
+  :root{
+    --bg:#0f1115; --card:#1a1d24; --card2:#22262f; --line:#2c313c;
+    --txt:#e8eaed; --muted:#9aa0aa; --accent:#3b82f6; --accent2:#2563eb;
+    --green:#22c55e; --red:#ef4444; --amber:#f59e0b;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    font-size:16px;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:560px;margin:0 auto;padding:0 0 90px;}
+  header{position:sticky;top:0;z-index:20;background:rgba(15,17,21,.92);
+    backdrop-filter:blur(12px);padding:14px 16px 10px;border-bottom:1px solid var(--line);
+    padding-top:max(14px,env(safe-area-inset-top));}
+  h1{font-size:17px;margin:0;font-weight:650;letter-spacing:.2px;}
+  .sub{font-size:12px;color:var(--muted);margin-top:2px;}
+  .stats{display:flex;gap:8px;margin-top:10px;}
+  .stat{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:8px 10px;text-align:center;}
+  .stat .n{font-size:20px;font-weight:700;line-height:1;}
+  .stat .l{font-size:10px;color:var(--muted);margin-top:3px;text-transform:uppercase;letter-spacing:.5px;}
+  .bar{height:6px;background:var(--card2);border-radius:6px;margin:10px 16px 0;overflow:hidden;}
+  .bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--green));
+    width:0;transition:width .3s;}
+  .street{margin:14px 12px 0;background:var(--card);border:1px solid var(--line);
+    border-radius:16px;overflow:hidden;}
+  .sh{display:flex;align-items:center;gap:10px;padding:13px 14px;cursor:pointer;user-select:none;}
+  .sh .grip{color:var(--muted);font-size:18px;cursor:grab;touch-action:none;padding:2px 4px;}
+  .sh .name{font-weight:650;font-size:15px;flex:1;}
+  .sh .cnt{font-size:12px;color:var(--muted);background:var(--card2);
+    padding:3px 8px;border-radius:20px;}
+  .sh .done{color:var(--green);}
+  .sh .map{color:var(--accent);text-decoration:none;font-size:13px;padding:4px 6px;}
+  .sh .chev{color:var(--muted);font-size:13px;transition:transform .2s;}
+  .street.open .chev{transform:rotate(90deg);}
+  .houses{display:none;border-top:1px solid var(--line);}
+  .street.open .houses{display:block;}
+  .h{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);}
+  .h:last-child{border-bottom:none;}
+  .h.done{opacity:.5;}
+  .h.nowerb{background:rgba(239,68,68,.07);}
+  .chk{width:26px;height:26px;border-radius:8px;border:2px solid var(--line);
+    flex-shrink:0;display:flex;align-items:center;justify-content:center;
+    font-size:15px;color:transparent;background:var(--card2);}
+  .h.done .chk{background:var(--green);border-color:var(--green);color:#fff;}
+  .hn{font-weight:600;font-size:15px;min-width:38px;}
+  .h.nowerb .hn{color:var(--red);}
+  .hmeta{flex:1;font-size:11px;color:var(--muted);}
+  .stepper{display:flex;align-items:center;gap:0;background:var(--card2);
+    border-radius:10px;overflow:hidden;border:1px solid var(--line);}
+  .stepper button{width:32px;height:32px;background:none;border:none;color:var(--txt);
+    font-size:18px;font-weight:600;}
+  .stepper button:active{background:var(--accent2);}
+  .stepper .v{min-width:26px;text-align:center;font-size:14px;font-weight:650;}
+  .h.nowerb .stepper{opacity:.4;}
+  .nw{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);
+    background:var(--card2);color:var(--muted);font-size:14px;flex-shrink:0;}
+  .h.nowerb .nw{background:var(--red);border-color:var(--red);color:#fff;}
+  .toolbar{position:fixed;bottom:0;left:0;right:0;z-index:30;
+    background:rgba(15,17,21,.95);backdrop-filter:blur(12px);
+    border-top:1px solid var(--line);padding:10px 12px;
+    padding-bottom:max(10px,env(safe-area-inset-bottom));display:flex;gap:8px;}
+  .toolbar button{flex:1;padding:12px;border-radius:12px;border:none;font-size:14px;
+    font-weight:600;background:var(--card2);color:var(--txt);}
+  .toolbar button.primary{background:var(--accent);}
+  .legend{font-size:11px;color:var(--muted);margin:10px 16px 0;line-height:1.5;}
+  .legend b{color:var(--red);}
+  .dragging{opacity:.4;}
+  .drop-target{border-top:2px solid var(--accent)!important;}
+  .loading{text-align:center;padding:40px;color:var(--muted);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Zustellertour · Bezirk 503420</h1>
+    <div class="sub">73230 Kirchheim · Verteilobjekt VS · Auflage 160</div>
+    <div class="stats">
+      <div class="stat"><div class="n" id="st-prosp">0</div><div class="l">Prospekte</div></div>
+      <div class="stat"><div class="n" id="st-done">0</div><div class="l">Erledigt</div></div>
+      <div class="stat"><div class="n" id="st-nw">0</div><div class="l">Keine Werb.</div></div>
+      <div class="stat"><div class="n" id="st-rest">0</div><div class="l">Offen</div></div>
+    </div>
+  </header>
+  <div class="bar"><i id="progbar"></i></div>
+  <div class="legend">Tippe eine Straße zum Aufklappen. <b>🚫</b> = Briefkasten ohne Werbung (wird nicht gezählt). Stepper = Anzahl Prospekte pro Haus. Straßen per ☰ verschieben.</div>
+  <div id="list"><div class="loading">Lade Tour…</div></div>
+</div>
+
+<div class="toolbar">
+  <button onclick="resetDone()">Tag zurücksetzen</button>
+  <button class="primary" onclick="navNext()">Nächste offene Straße ▸</button>
+</div>
+
+<script>
+// ---- Basisdaten aus dem Zustellerplan ----
+const RAW = [
+  {street:"Bismarckstraße",   from:9,  to:55, par:"odd"},
+  {street:"Bismarckstraße",   from:14, to:56, par:"even"},
+  {street:"Eichendorffstraße",from:40, to:52, par:"even"},
+  {street:"Färberstraße",     from:1,  to:13, par:"odd"},
+  {street:"Färberstraße",     from:2,  to:12, par:"even"},
+  {street:"Hindenburgstraße", from:19, to:37, par:"odd"},
+  {street:"Krebenstraße",     from:61, to:73, par:"odd"},
+  {street:"Krebenstraße",     from:62, to:72, par:"even"},
+  {street:"Limburgstraße",    from:7,  to:53, par:"odd"},
+  {street:"Raunerstraße",     from:34, to:46, par:"even"},
+  {street:"Raunerstraße",     from:35, to:43, par:"odd"},
+  {street:"Silcherstraße",    from:11, to:21, par:"odd"},
+  {street:"Silcherstraße",    from:14, to:22, par:"even"},
+];
+const CITY = "73230 Kirchheim unter Teck";
+const STORE_KEY = "zusteller_503420_v1";
+
+function buildDefault(){
+  const map = {};
+  const order = [];
+  RAW.forEach(seg=>{
+    if(!map[seg.street]){ map[seg.street]={street:seg.street,houses:[]}; order.push(seg.street); }
+    for(let n=seg.from;n<=seg.to;n+=2){
+      map[seg.street].houses.push({nr:n, prospekte:1, done:false, nowerb:false});
+    }
+  });
+  return order.map(s=>{
+    map[s].houses.sort((a,b)=>a.nr-b.nr);
+    return map[s];
+  });
+}
+
+let DATA = null;
+
+function load(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){ DATA = JSON.parse(raw); }
+  }catch(e){ /* nichts gespeichert */ }
+  if(!DATA){ DATA = buildDefault(); save(); }
+  render();
+}
+function save(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(DATA)); }
+  catch(e){ console.error("Speichern fehlgeschlagen", e); }
+}
+
+function mapsUrl(street){
+  const q = encodeURIComponent(street+" "+CITY);
+  return "https://www.google.com/maps/dir/?api=1&destination="+q;
+}
+
+function calc(){
+  let prosp=0,done=0,nw=0,total=0;
+  DATA.forEach(s=>s.houses.forEach(h=>{
+    total++;
+    if(h.nowerb){ nw++; return; }
+    if(h.done){ done++; prosp += h.prospekte; }
+  }));
+  return {prosp,done,nw,total,offen: total-nw-done};
+}
+
+function render(){
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+  DATA.forEach((s,si)=>{
+    const deliver = s.houses.filter(h=>!h.nowerb);
+    const doneC = deliver.filter(h=>h.done).length;
+    const allDone = deliver.length>0 && doneC===deliver.length;
+    const el = document.createElement("div");
+    el.className = "street";
+    el.dataset.si = si;
+    el.innerHTML = `
+      <div class="sh">
+        <span class="grip" draggable="true">☰</span>
+        <span class="name">${s.street}</span>
+        <span class="cnt ${allDone?'done':''}">${doneC}/${deliver.length}</span>
+        <a class="map" href="${mapsUrl(s.street)}" target="_blank" rel="noopener">🗺️</a>
+        <span class="chev">▶</span>
+      </div>
+      <div class="houses"></div>`;
+    const hc = el.querySelector(".houses");
+    s.houses.forEach((h,hi)=>{
+      const he = document.createElement("div");
+      he.className = "h"+(h.done?" done":"")+(h.nowerb?" nowerb":"");
+      he.innerHTML = `
+        <div class="chk">✓</div>
+        <div class="hn">${h.nr}</div>
+        <div class="hmeta">${h.nowerb?'keine Werbung':(h.done?'zugestellt':'offen')}</div>
+        <div class="stepper">
+          <button data-a="minus">–</button>
+          <span class="v">${h.prospekte}</span>
+          <button data-a="plus">+</button>
+        </div>
+        <button class="nw">🚫</button>`;
+      he.querySelector(".chk").onclick = ()=>{ if(!h.nowerb){h.done=!h.done; save(); render();} };
+      he.querySelector(".hn").onclick = ()=>{ if(!h.nowerb){h.done=!h.done; save(); render();} };
+      const [minus,plus] = he.querySelectorAll(".stepper button");
+      minus.onclick = (e)=>{e.stopPropagation(); if(h.prospekte>0){h.prospekte--; save(); render();}};
+      plus.onclick  = (e)=>{e.stopPropagation(); h.prospekte++; save(); render();};
+      he.querySelector(".nw").onclick = (e)=>{e.stopPropagation(); h.nowerb=!h.nowerb; if(h.nowerb)h.done=false; save(); render();};
+      hc.appendChild(he);
+    });
+    el.querySelector(".sh").onclick = (e)=>{
+      if(e.target.closest(".map")||e.target.closest(".grip"))return;
+      el.classList.toggle("open");
+    };
+    setupDrag(el);
+    list.appendChild(el);
+  });
+  updateStats();
+}
+
+function updateStats(){
+  const c = calc();
+  document.getElementById("st-prosp").textContent = c.prosp;
+  document.getElementById("st-done").textContent  = c.done;
+  document.getElementById("st-nw").textContent    = c.nw;
+  document.getElementById("st-rest").textContent  = c.offen;
+  const totalDeliver = c.total - c.nw;
+  const pct = totalDeliver? Math.round(c.done/totalDeliver*100):0;
+  document.getElementById("progbar").style.width = pct+"%";
+}
+
+let dragSi = null;
+function setupDrag(el){
+  const grip = el.querySelector(".grip");
+  grip.addEventListener("dragstart",(e)=>{
+    dragSi = +el.dataset.si; el.classList.add("dragging");
+    e.dataTransfer.effectAllowed="move";
+  });
+  el.addEventListener("dragover",(e)=>{e.preventDefault(); el.classList.add("drop-target");});
+  el.addEventListener("dragleave",()=>el.classList.remove("drop-target"));
+  el.addEventListener("drop",(e)=>{
+    e.preventDefault(); el.classList.remove("drop-target");
+    const tgt = +el.dataset.si;
+    if(dragSi!==null && dragSi!==tgt){
+      const [m] = DATA.splice(dragSi,1);
+      DATA.splice(tgt,0,m); save(); render();
+    }
+  });
+  el.addEventListener("dragend",()=>{
+    document.querySelectorAll(".street").forEach(s=>s.classList.remove("dragging","drop-target"));
+    dragSi=null;
+  });
+  let ty0=null;
+  grip.addEventListener("touchstart",(e)=>{ty0=e.touches[0].clientY; dragSi=+el.dataset.si;},{passive:true});
+  grip.addEventListener("touchend",(e)=>{
+    if(ty0===null)return;
+    const dy = e.changedTouches[0].clientY - ty0;
+    if(Math.abs(dy)>40){
+      const tgt = Math.min(DATA.length-1, Math.max(0, dragSi + (dy>0?1:-1)));
+      if(tgt!==dragSi){ const [m]=DATA.splice(dragSi,1); DATA.splice(tgt,0,m); save(); render(); }
+    }
+    ty0=null;
+  },{passive:true});
+}
+
+function navNext(){
+  const streets = [...document.querySelectorAll(".street")];
+  for(const el of streets){
+    const si=+el.dataset.si;
+    const d=DATA[si].houses.filter(h=>!h.nowerb);
+    if(d.length>0 && d.some(h=>!h.done)){
+      document.querySelectorAll(".street").forEach(s=>s.classList.remove("open"));
+      el.classList.add("open");
+      el.scrollIntoView({behavior:"smooth",block:"start"});
+      return;
+    }
+  }
+  alert("Alle Straßen erledigt! 🎉");
+}
+
+function resetDone(){
+  if(!confirm("Alle 'erledigt'-Markierungen für heute zurücksetzen?\n('Keine Werbung' und Prospekt-Anzahl bleiben erhalten.)"))return;
+  DATA.forEach(s=>s.houses.forEach(h=>h.done=false));
+  save(); render();
+}
+
+load();
+</script>
+</body>
+</html>
