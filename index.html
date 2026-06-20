@@ -34,6 +34,8 @@
   .street{margin:14px 12px 0;background:var(--card);border:1px solid var(--line);
     border-radius:16px;overflow:hidden;}
   .sh{display:flex;align-items:center;gap:10px;padding:13px 14px;cursor:pointer;user-select:none;}
+  .sh .ord{width:24px;height:24px;border-radius:50%;background:var(--accent2);color:#fff;
+    font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
   .sh .grip{color:var(--muted);font-size:18px;cursor:grab;touch-action:none;padding:2px 4px;}
   .sh .name{font-weight:650;font-size:15px;flex:1;}
   .sh .cnt{font-size:12px;color:var(--muted);background:var(--card2);
@@ -83,7 +85,7 @@
 <div class="wrap">
   <header>
     <h1>Zustellertour · Bezirk 503420</h1>
-    <div class="sub">73230 Kirchheim · Verteilobjekt VS · Auflage 160</div>
+    <div class="sub">73230 Kirchheim · Gangfolge · 6,463 km · Auflage 160</div>
     <div class="stats">
       <div class="stat"><div class="n" id="st-prosp">0</div><div class="l">Prospekte</div></div>
       <div class="stat"><div class="n" id="st-done">0</div><div class="l">Erledigt</div></div>
@@ -92,7 +94,7 @@
     </div>
   </header>
   <div class="bar"><i id="progbar"></i></div>
-  <div class="legend">Tippe eine Straße zum Aufklappen. <b>🚫</b> = Briefkasten ohne Werbung (wird nicht gezählt). Stepper = Anzahl Prospekte pro Haus. Straßen per ☰ verschieben.</div>
+  <div class="legend">Reihenfolge folgt der Gangfolge (① = Start). Tippe eine Straße zum Aufklappen – sie bleibt offen. <b>🚫</b> = keine Werbung (zählt nicht). ☰ zum Umsortieren.</div>
   <div id="list"><div class="loading">Lade Tour…</div></div>
 </div>
 
@@ -102,24 +104,26 @@
 </div>
 
 <script>
-// ---- Basisdaten aus dem Zustellerplan ----
+// ---- Basisdaten aus dem Zustellerplan, sortiert nach Gangfolge (Karte 503420) ----
+// Reihenfolge = Laufrichtung der Route von Stopp 1 (Norden) durch den Block.
+// Per ☰ jederzeit anpassbar.
 const RAW = [
   {street:"Bismarckstraße",   from:9,  to:55, par:"odd"},
   {street:"Bismarckstraße",   from:14, to:56, par:"even"},
-  {street:"Eichendorffstraße",from:40, to:52, par:"even"},
-  {street:"Färberstraße",     from:1,  to:13, par:"odd"},
-  {street:"Färberstraße",     from:2,  to:12, par:"even"},
-  {street:"Hindenburgstraße", from:19, to:37, par:"odd"},
   {street:"Krebenstraße",     from:61, to:73, par:"odd"},
   {street:"Krebenstraße",     from:62, to:72, par:"even"},
+  {street:"Eichendorffstraße",from:40, to:52, par:"even"},
   {street:"Limburgstraße",    from:7,  to:53, par:"odd"},
+  {street:"Färberstraße",     from:1,  to:13, par:"odd"},
+  {street:"Färberstraße",     from:2,  to:12, par:"even"},
   {street:"Raunerstraße",     from:34, to:46, par:"even"},
   {street:"Raunerstraße",     from:35, to:43, par:"odd"},
   {street:"Silcherstraße",    from:11, to:21, par:"odd"},
   {street:"Silcherstraße",    from:14, to:22, par:"even"},
+  {street:"Hindenburgstraße", from:19, to:37, par:"odd"},
 ];
 const CITY = "73230 Kirchheim unter Teck";
-const STORE_KEY = "zusteller_503420_v1";
+const STORE_KEY = "zusteller_503420_v2";
 
 function buildDefault(){
   const map = {};
@@ -137,6 +141,7 @@ function buildDefault(){
 }
 
 let DATA = null;
+let OPEN = new Set();   // gemerkte offene Straßen (per Straßenname)
 
 function load(){
   try{
@@ -174,10 +179,12 @@ function render(){
     const doneC = deliver.filter(h=>h.done).length;
     const allDone = deliver.length>0 && doneC===deliver.length;
     const el = document.createElement("div");
-    el.className = "street";
+    el.className = "street" + (OPEN.has(s.street) ? " open" : "");
     el.dataset.si = si;
+    el.dataset.street = s.street;
     el.innerHTML = `
       <div class="sh">
+        <span class="ord">${si+1}</span>
         <span class="grip" draggable="true">☰</span>
         <span class="name">${s.street}</span>
         <span class="cnt ${allDone?'done':''}">${doneC}/${deliver.length}</span>
@@ -199,17 +206,32 @@ function render(){
           <button data-a="plus">+</button>
         </div>
         <button class="nw">🚫</button>`;
-      he.querySelector(".chk").onclick = ()=>{ if(!h.nowerb){h.done=!h.done; save(); render();} };
-      he.querySelector(".hn").onclick = ()=>{ if(!h.nowerb){h.done=!h.done; save(); render();} };
+      // Nur die betroffene Zeile + Kopf/Statistik aktualisieren -> Straße bleibt offen
+      const refreshRow = ()=>{
+        he.className = "h"+(h.done?" done":"")+(h.nowerb?" nowerb":"");
+        he.querySelector(".hmeta").textContent = h.nowerb?'keine Werbung':(h.done?'zugestellt':'offen');
+        he.querySelector(".stepper .v").textContent = h.prospekte;
+        const del = s.houses.filter(x=>!x.nowerb);
+        const dC = del.filter(x=>x.done).length;
+        const cntEl = el.querySelector(".cnt");
+        cntEl.textContent = dC+"/"+del.length;
+        cntEl.classList.toggle("done", del.length>0 && dC===del.length);
+        updateStats();
+        save();
+      };
+      he.querySelector(".chk").onclick = ()=>{ if(!h.nowerb){h.done=!h.done; refreshRow();} };
+      he.querySelector(".hn").onclick  = ()=>{ if(!h.nowerb){h.done=!h.done; refreshRow();} };
       const [minus,plus] = he.querySelectorAll(".stepper button");
-      minus.onclick = (e)=>{e.stopPropagation(); if(h.prospekte>0){h.prospekte--; save(); render();}};
-      plus.onclick  = (e)=>{e.stopPropagation(); h.prospekte++; save(); render();};
-      he.querySelector(".nw").onclick = (e)=>{e.stopPropagation(); h.nowerb=!h.nowerb; if(h.nowerb)h.done=false; save(); render();};
+      minus.onclick = (e)=>{e.stopPropagation(); if(h.prospekte>0){h.prospekte--; refreshRow();}};
+      plus.onclick  = (e)=>{e.stopPropagation(); h.prospekte++; refreshRow();};
+      he.querySelector(".nw").onclick = (e)=>{e.stopPropagation(); h.nowerb=!h.nowerb; if(h.nowerb)h.done=false; refreshRow();};
       hc.appendChild(he);
     });
+    // Auf-/Zuklappen merken
     el.querySelector(".sh").onclick = (e)=>{
       if(e.target.closest(".map")||e.target.closest(".grip"))return;
-      el.classList.toggle("open");
+      const isOpen = el.classList.toggle("open");
+      if(isOpen) OPEN.add(s.street); else OPEN.delete(s.street);
     };
     setupDrag(el);
     list.appendChild(el);
@@ -268,7 +290,7 @@ function navNext(){
     const si=+el.dataset.si;
     const d=DATA[si].houses.filter(h=>!h.nowerb);
     if(d.length>0 && d.some(h=>!h.done)){
-      document.querySelectorAll(".street").forEach(s=>s.classList.remove("open"));
+      OPEN.add(DATA[si].street);
       el.classList.add("open");
       el.scrollIntoView({behavior:"smooth",block:"start"});
       return;
